@@ -19,13 +19,9 @@
  */
 package org.teherba.ramath.parse;
 
-import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
-import java.io.FileDescriptor;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,8 +42,7 @@ import java.util.regex.Pattern;
  * <pre>
  * Usage:
  *   java -jar postfix.jar [-d debug] [-p priofile] [-ci source_column] [-co target_column]
- *       [-s sep] {-to|-from} [infile.seq4 ...] &gt; outfile.seq4
- *
+ *       [-s sep] {-to|-from} [infile.seq4]
  *   -d  mode       0=no debugging output, 1=some, 2=more
  *   -ci column     source column (default: 1)
  *   -co column     target column (default: same as -ci)
@@ -68,7 +63,6 @@ public class FixConverter {
   private static final String UNARY_MINUS = "~";
 
   private static final Pattern RECORD = Pattern.compile("[A-Z]\\d{6}\\t");
-  private static final Pattern TRAILING_WHITESPACE = Pattern.compile("\\s+\\z");
   private static final Pattern WORD = Pattern.compile("\\w+");
   private static final Pattern TOKEN = Pattern.compile("\\w+|\\W");
   private static final Pattern DIGITS_LETTER = Pattern.compile("(\\d+)([a-zA-Z])");
@@ -77,7 +71,6 @@ public class FixConverter {
   /** Operators whose right operand needs parentheses on equal priority. */
   private static final Pattern RIGHT_ASSOC_GUARD = Pattern.compile("[\\-/]|neg");
 
-  private final PrintStream out;
   private final Map<String, Integer> prios = new HashMap<>();
   private final Map<String, Integer> fargs = new HashMap<>();
 
@@ -88,10 +81,11 @@ public class FixConverter {
   private boolean toPostfix = true;
   private String aseqno = "";
 
-  public FixConverter(PrintStream out) {
-    this.out = out;
+  /**
+    Set the default priorities and function names.
+  */
+  private void defaultConfiguration() {
     // default priorities of operators
-    prios.put("(", MAX_PRIO);
     prios.put("^", 6);
     prios.put("*", 5);
     prios.put("/", 5);
@@ -102,44 +96,18 @@ public class FixConverter {
     prios.put("<", 3);
     prios.put(">", 3);
     // default number of arguments of (alphabetic) functions
-    for (String f : ("neg abs dif diff eta exp int inv lambertW log rev sqrt "
-        + "cos cot csc sec sin tan acos acot acsc asec asin atan "
-        + "cosh coth csch sech sinh tanh acosh acoth acsch asech asinh atanh").split(" ")) {
+    for (String f : ("neg abs dif diff eta exp int inv lambertW log rev sqrt"
+        + " cos cot csc sec sin tan acos acot acsc asec asin atan"
+        + " cosh coth csch sech sinh tanh acosh acoth acsch asech asinh atanh"
+        + " agm pow"
+        ).split(" ")) {
       fargs.put(f, 1);
     }
-    for (String f : new String[] {"agm", "pow"}) {
-      fargs.put(f, 2);
-    }
   }
 
-  // ------------------------------------------------------------ main
-
-  public static void main(String[] args) {
-    PrintStream out = new PrintStream(
-        new BufferedOutputStream(new FileOutputStream(FileDescriptor.out), 1 << 16),
-        false, StandardCharsets.UTF_8);
-    int status = 0;
-    try {
-      FixConverter postfix = new FixConverter(out);
-      List<String> files = postfix.parseOptions(args);
-      status = postfix.run(files);
-    } catch (IllegalArgumentException e) {
-      System.err.println(e.getMessage());
-      System.err.println("Usage: java -jar postfix.jar [-d debug] [-p priofile] [-ci col] [-co col] "
-          + "[-s sep] {-to|-from} [infile ...]");
-      status = 2;
-    } catch (IOException e) {
-      System.err.println(e.getMessage());
-      status = 2;
-    } finally {
-      out.flush();
-    }
-    if (status != 0) {
-      System.exit(status);
-    }
+  public FixConverter() {
+    defaultConfiguration(); // default priorities of operators
   }
-
-  // --------------------------------------------------------- options
 
   /** Evaluates leading options and returns the remaining arguments (input files). */
   private List<String> parseOptions(String[] args) throws IOException {
@@ -191,7 +159,11 @@ public class FixConverter {
     return col;
   }
 
-  /** Reads operator priorities and function argument counts; replaces the default priorities. */
+  /**
+    Read operator priorities and function argument counts;
+    replace the default priorities.
+    @param filename read from this file
+  */
   private void readPrios(String filename) throws IOException {
     prios.clear();
     prios.put("(", MAX_PRIO); // parentheses always have the highest priority
@@ -209,91 +181,12 @@ public class FixConverter {
           target.remove(key); // no value: undefined
           continue;
         }
-        int value = toInt(fields[1]);
-        if (value > 16) {
-          value = MAX_PRIO;
-        }
+        int value = Integer.parseInt(fields[1]);
         target.put(key, value);
       }
     } catch (IOException e) {
       throw new IOException("cannot read " + filename, e);
     }
-  }
-
-  private static int toInt(String text) {
-    try {
-      return Integer.parseInt(text);
-    } catch (NumberFormatException e) {
-      return 0;
-    }
-  }
-
-  // ------------------------------------------------------ file I/O
-
-  private static BufferedReader open(Path path) throws IOException {
-    // InputStreamReader replaces malformed input instead of throwing
-    return new BufferedReader(new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8));
-  }
-
-  private int run(List<String> files) throws IOException {
-    if (files.isEmpty()) {
-      process(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)));
-      return 0;
-    }
-    int status = 0;
-    for (String file : files) {
-      try (BufferedReader reader = open(Paths.get(file))) {
-        process(reader);
-      } catch (IOException e) {
-        System.err.println("Can't open " + file + ": " + e.getMessage());
-        status = 1;
-      }
-    }
-    return status;
-  }
-
-  private void process(BufferedReader reader) throws IOException {
-    String line;
-    while ((line = reader.readLine()) != null) {
-      processLine(line);
-    }
-  }
-
-  private void processLine(String rawLine) {
-    if (!RECORD.matcher(rawLine).lookingAt()) {
-      return;
-    }
-    String line = TRAILING_WHITESPACE.matcher(rawLine).replaceAll("");
-    String[] fields = line.split("\t");
-    aseqno = fields[0];
-    String callcode = fields.length > 1 ? fields[1] : "";
-    List<String> parms = new ArrayList<>();
-    for (int i = 2; i < fields.length; i++) {
-      parms.add(fields[i]);
-    }
-    if (debug >= 1) {
-      out.print("----\n# " + line + "\n");
-    }
-    String source = srcCol < parms.size() ? parms.get(srcCol) : "";
-    String target;
-    if (toPostfix) {
-      target = String.join(sep, parse(tokenize(source)));
-    } else {
-      List<String> tokens = source.isEmpty()
-          ? new ArrayList<>()
-          : Arrays.asList(source.split(Pattern.quote(sep)));
-      target = generate(tokens);
-    }
-    while (parms.size() <= tarCol) {
-      parms.add("");
-    }
-    parms.set(tarCol, target);
-
-    List<String> row = new ArrayList<>();
-    row.add(aseqno);
-    row.add(callcode);
-    row.addAll(parms);
-    System.out.print(String.join("\t", row) + "\n");
   }
 
   // ------------------------------------------------- infix -> postfix
@@ -316,7 +209,7 @@ public class FixConverter {
 
   private List<String> parse(List<String> tokens) {
     if (debug >= 1) {
-      out.print("# " + aseqno + "\ttokens = " + String.join(" ", tokens) + "\n");
+      System.out.print("# " + aseqno + "\ttokens = " + String.join(" ", tokens) + "\n");
     }
     List<String> result = new ArrayList<>();
     List<String> stack = new ArrayList<>();
@@ -343,13 +236,13 @@ public class FixConverter {
             append(result, popOr(stack, ""));
           }
         } else {
-          out.print("missing corresponding \"(\"\n");
+          System.out.print("missing corresponding \"(\"\n");
           break;
         }
       } else { // token should be an operator with 2 arguments
         Integer prio = prios.get(token);
         if (prio == null) {
-          out.print("wrong operator \"" + token + "\"\n");
+          System.out.print("wrong operator \"" + token + "\"\n");
           break;
         }
         while (!stack.isEmpty() && !top(stack).equals("(")
@@ -359,7 +252,7 @@ public class FixConverter {
         stack.add(token);
       }
       if (debug >= 2) {
-        out.print("# token " + token + "\t stack[0.." + (stack.size() - 1) + "]: "
+        System.out.print("# token " + token + "\t stack[0.." + (stack.size() - 1) + "]: "
             + String.join(";", stack) + "\t\tresult: " + String.join(",", result) + "\n");
       }
     }
@@ -394,7 +287,7 @@ public class FixConverter {
 
   private String generate(List<String> tokens) {
     if (debug >= 1) {
-      out.print("# " + aseqno + "\ttokens = " + String.join(" ", tokens) + "\n");
+      System.out.print("# " + aseqno + "\ttokens = " + String.join(" ", tokens) + "\n");
     }
     List<String> operands = new ArrayList<>();
     List<Integer> priorities = new ArrayList<>();
@@ -418,7 +311,7 @@ public class FixConverter {
       } else { // operator
         Integer prioObj = prios.get(token);
         if (prioObj == null) {
-          out.print("# wrong operator \"" + token + "\"\n");
+          System.out.print("# wrong operator \"" + token + "\"\n");
           break;
         }
         int priop = prioObj;
@@ -440,14 +333,14 @@ public class FixConverter {
           expr = left + token + right;
         }
         if (debug >= 2) {
-          out.print("# " + aseqno + " opnd1=" + opnd1 + "." + prio1
+          System.out.print("# " + aseqno + " opnd1=" + opnd1 + "." + prio1
               + " opnd2=" + opnd2 + "." + prio2 + "\n");
         }
         operands.add(expr);
         priorities.add(priop);
       }
       if (debug >= 2) {
-        out.print("# token " + token + "\t stack[0.." + (operands.size() - 1) + "]: "
+        System.out.print("# token " + token + "\t stack[0.." + (operands.size() - 1) + "]: "
             + String.join(";", operands) + " prios="
             + String.join(".", priorities.stream().map(String::valueOf).toArray(String[]::new)) + "\n");
       }
@@ -458,4 +351,154 @@ public class FixConverter {
   private static String wrap(String operand, boolean parentheses) {
     return parentheses ? "(" + operand + ")" : operand;
   }
+  //--------------------------------
+
+  // ------------------------------------------------------ file I/O
+
+  private static BufferedReader open(Path path) throws IOException {
+    // InputStreamReader replaces malformed input instead of throwing
+    return new BufferedReader(new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8));
+  }
+
+  private int run(List<String> files) throws IOException {
+    if (files.isEmpty()) {
+      process(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)));
+      return 0;
+    }
+    int status = 0;
+    for (String file : files) {
+      try (BufferedReader reader = open(Paths.get(file))) {
+        process(reader);
+      } catch (IOException exc) {
+        System.err.println("cannot open " + file + ": " + exc.getMessage());
+        status = 1;
+      }
+    }
+    return status;
+  }
+
+  private void process(BufferedReader reader) throws IOException {
+    String rawLine;
+    while ((rawLine = reader.readLine()) != null) {
+      if (!RECORD.matcher(rawLine).lookingAt()) {
+        return;
+      }
+      String line = rawLine.trim();
+      String[] fields = line.split("\t");
+      aseqno = fields[0];
+      String callcode = fields.length > 1 ? fields[1] : "";
+      List<String> parms = new ArrayList<>();
+      for (int i = 2; i < fields.length; i++) {
+        parms.add(fields[i]);
+      }
+      if (debug >= 1) {
+        System.out.print("----\n# " + line + "\n");
+      }
+      String source = srcCol < parms.size() ? parms.get(srcCol) : "";
+      String target;
+      if (toPostfix) {
+        target = String.join(sep, parse(tokenize(source)));
+      } else {
+        List<String> tokens = source.isEmpty()
+            ? new ArrayList<>()
+            : Arrays.asList(source.split(Pattern.quote(sep)));
+        target = generate(tokens);
+      }
+      while (parms.size() <= tarCol) {
+        parms.add("");
+      }
+      parms.set(tarCol, target);
+
+      List<String> row = new ArrayList<>();
+      row.add(aseqno);
+      row.add(callcode);
+      row.addAll(parms);
+      System.out.print(String.join("\t", row) + "\n");
+    }
+  }
+
+  /**
+   * Evaluate commandline options
+   * @param args white-space separated elements of the commandline
+   * @return index of first non-option or filename
+   */
+  private int parseOptions2(String[] args) throws IOException {
+    int iarg = 0;
+    // set the default options
+    debug = 0;
+    srcCol = 1;
+    tarCol = srcCol;
+    sep = ",";
+    toPostfix = true;
+    String fileName = "-"; // assume STDIN
+    while (iarg < args.length) { // consume all arguments
+      String opt = args[iarg ++];
+      if (false) {
+      } else if (opt.equals    ("-ci")     ) {
+        try {
+          srcCol = Integer.parseInt(args[iarg ++]);
+        } catch (Exception exc) { // take default
+        }
+        tarCol = srcCol;
+      } else if (opt.equals    ("-co")     ) {
+        try {
+          tarCol = Integer.parseInt(args[iarg ++]);
+        } catch (Exception exc) { // take default
+        }
+      } else if (opt.equals    ("-d")     ) {
+        try {
+          debug = Integer.parseInt(args[iarg ++]);
+        } catch (Exception exc) { // take default
+        }
+      } else if (opt.equals    ("-from")  ) {
+        toPostfix = false;
+      } else if (opt.equals    ("-h") || opt.equals("--help")) {
+        System.out.println("Convert a file in seq4 format from infix to postfix notation or vice versa\n"
+            + "Usage:\n"
+            + "  java -jar postfix.jar [-d debug] [-p priofile] [-ci source_column] [-co target_column]\n"
+            + "      [-s sep] {-to|-from} [infile.seq4]\n"
+            + "  -ci column     source parameter column (default: 1 = $(PARM1))\n"
+            + "  -co column     target parameter column (default: same as -ci)\n"
+            + "  -p  file       read operator priorities and function names from this file\n"
+            + "  -s  sep        separator for postfix strings (default: \",\")\n"
+            + "  -to            infix   -> postfix (default)\n"
+            + "  -from          postfix -> infix\n"
+            + "  -d  mode       0 = no debugging output, 1 = some, 2 = more\n"
+            + "  -h  -help      this text\n"
+            );
+        System.exit(0);
+      } else if (opt.equals    ("-p")     ) {
+        fileName = args[iarg ++];
+      } else if (opt.equals    ("-s")     ) {
+        sep      = args[iarg ++];
+      } else if (opt.equals    ("-to")    ) {
+        toPostfix = true;
+      } else {
+        System.err.println("** FixConverter: invalid option: \"" + opt + "\"");
+      }
+    } // while args
+    return iarg;
+  }
+
+  /** Main method, filter a file and writes the copy to STDOUT.
+   *  @param args command line arguments: filename, or "-" or none for STDIN
+   */
+  public static void main(String[] args) {
+    int status = 0;
+    try {
+      FixConverter postfix = new FixConverter();
+      List<String> files = postfix.parseOptions(args);
+      status = postfix.run(files);
+    } catch (IllegalArgumentException exc) {
+      System.err.println(exc.getMessage());
+      status = 2;
+    } catch (IOException exc) {
+      System.err.println(exc.getMessage());
+      status = 2;
+    }
+    if (status != 0) {
+      System.exit(status);
+    }
+  }
+
 }
