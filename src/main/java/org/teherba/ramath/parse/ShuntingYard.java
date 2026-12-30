@@ -1,5 +1,6 @@
 /*  ShuntingYard: parser for the recognition of arithmetic and boolean expressions
  *  @(#) $Id: ShuntingYard.java gfis $
+ *  2026-12-30: moved from ../symbolic
  *  2024-12-27: Javadoc
  *  2022-04-03: "!" -> factorial() or "!="
  *  2021-12-03: appendError
@@ -27,7 +28,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.teherba.ramath.symbolic;
+package org.teherba.ramath.parse;
 import  java.io.BufferedReader;
 import  java.io.FileInputStream;
 import  java.io.InputStreamReader;

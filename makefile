@@ -2,6 +2,7 @@
 
 # test Ramath functions
 # @(#) $Id: makefile 741 2011-07-23 12:30:09Z  $
+# 2026-12-30: parse.tests
 # 2018-01-22: eec
 # 2018-01-20: jfind grep -iH "..."
 # 2016-08-31: unified with $(APPL)
@@ -9,7 +10,7 @@
 # 2015-06-01: all -> symbolic
 # 2015-04-06: java -X... 
 # 2013-02-27: RegressionTester
-# 2011-07-06, Dr. Georg Fischer
+# 2011-07-06, Georg Fischer
 #--------------------------------
 
 APPL=ramath
@@ -46,34 +47,37 @@ regres2:
 	grep -iHE "tests FAILED"    $(TESTDIR)/*.log
 #-----------------
 eec:
-	$(REGR) test/eec.tests 		$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/eec.tests      $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 ideal:
-	$(REGR) test/ideal.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/ideal.tests    $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 linear:
-	$(REGR) test/linear.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/linear.tests   $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 matrix:
-	$(REGR) test/matrix.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/matrix.tests   $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 sandbox:
-	$(REGR) test/sandbox.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/sandbox.tests  $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	grep FAILED $(TESTDIR)/regression_$@.log
+parse:
+	$(REGR) test/parse.tests    $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 sequence:
 	$(REGR) test/sequence.tests $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 simple:
-	$(REGR) test/simple.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/simple.tests   $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 solver:
-	$(REGR) test/solver.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/solver.tests   $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 symbolic:
 	$(REGR) test/symbolic.tests $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 util:
-	$(REGR) test/util.tests 	$(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
+	$(REGR) test/util.tests     $(TEST) 2>&1 | tee $(TESTDIR)/regression_$@.log
 	grep FAILED $(TESTDIR)/regression_$@.log
 #---------------------------------------------------
 # Recreate all testcases which failed (i.e. remove xxx.prev.tst)

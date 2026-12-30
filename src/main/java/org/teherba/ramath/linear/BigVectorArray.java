@@ -1,5 +1,6 @@
 /*  BigVectorArray: an array of BigVectors with possibly different lengths
  *  @(#) $Id: BigVectorArray.java 744 2011-07-26 06:29:20Z gfis $
+ *  2026-12-30: ShuntingYard now in ../parse
  *  2026-05-10: .replaceAll("\\\\", ""); *DS~=62
  *  2023-11-07: add(vect)
  *  2021-01-28: parseRecurrence reduces dist down to 0
@@ -26,10 +27,10 @@
  */
 package org.teherba.ramath.linear;
 import  org.teherba.ramath.linear.BigVector;
+import  org.teherba.ramath.parse.ShuntingYard;
 import  org.teherba.ramath.symbolic.Monomial;
 import  org.teherba.ramath.symbolic.Polynomial;
 import  org.teherba.ramath.symbolic.Signature;
-import  org.teherba.ramath.symbolic.ShuntingYard;
 import  org.teherba.ramath.symbolic.RefiningMap;
 import  org.teherba.ramath.symbolic.VariableMap;
 import  java.io.Serializable;

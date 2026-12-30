@@ -1,5 +1,6 @@
-/*  JoeisPreparer: prepare *.gen files for joeis-lite
+/*  JoeisPreparer: prepare *.gen files for gits/joeis-lite
  *  @(#) $Id$
+ *  2026-12-30: ShuntingYard now in ../parse
  *  2026-07-09: bva - keep parm2=inits, only set it if it was empty
  *  2024-12-27, -h/--help, -ci -co logic
  *  2023-11-07: -polint
@@ -36,10 +37,10 @@ import  org.teherba.ramath.linear.BigVectorArray;
 import  org.teherba.ramath.linear.GeneratingFunction;
 import  org.teherba.ramath.linear.Matrix;
 import  org.teherba.ramath.linear.Vector;
+import  org.teherba.ramath.parse.ShuntingYard;
 import  org.teherba.ramath.symbolic.PolyFraction;
 import  org.teherba.ramath.symbolic.Polynomial;
 import  org.teherba.ramath.symbolic.PolyVector;
-import  org.teherba.ramath.symbolic.ShuntingYard;
 import  java.io.BufferedReader;
 import  java.io.FileInputStream;
 import  java.io.InputStreamReader;

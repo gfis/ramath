@@ -1,6 +1,7 @@
 /*  Polynomial: a symbolic, multivariate Polynomial with addition, multiplication,
  *  exponentiation, comparision and other operations
  *  @(#) $Id: Polynomial.java 744 2011-07-26 06:29:20Z gfis $
+ *  2026-12-30: ShuntingYard now in ../parse
  *  2023-10-09: test -group 
  *  2021-01-25: disempower
  *  2020-04-06: parse/build unary - ("x-.")
@@ -49,7 +50,6 @@
 package org.teherba.ramath.symbolic;
 import  org.teherba.ramath.symbolic.Monomial;
 import  org.teherba.ramath.symbolic.RelationSet;
-import  org.teherba.ramath.symbolic.ShuntingYard;
 import  org.teherba.ramath.symbolic.Signature;
 import  org.teherba.ramath.symbolic.VariableMap;
 import  org.teherba.ramath.BigRational;
@@ -57,6 +57,7 @@ import  org.teherba.ramath.Coefficient;
 import  org.teherba.ramath.linear.BigVector;
 import  org.teherba.ramath.linear.Matrix;
 import  org.teherba.ramath.linear.Vector;
+import  org.teherba.ramath.parse.ShuntingYard;
 import  org.teherba.ramath.util.BigIntegerUtil;
 import  org.teherba.ramath.util.ExpressionReader;
 import  org.teherba.ramath.util.ModoMeter;

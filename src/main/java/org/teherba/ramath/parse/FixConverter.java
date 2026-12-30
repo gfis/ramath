@@ -1,4 +1,4 @@
-/*  ExpressionConverter: from infix to postfix and vice versa
+/*  FixConverter: from infix to postfix and vice versa
  *  @(#) $Id $
  *  2026-12-30, Georg Fischer: copied from Postfix (Claude)
  */
@@ -17,7 +17,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.teherba.ramath.symbolic;
+package org.teherba.ramath.parse;
 
 import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
@@ -61,7 +61,7 @@ import java.util.regex.Pattern;
  * Without input files, standard input is read.
  * Port of postfix.pl (Georg Fischer, 2026).
  */
-public class ExpressionConverter {
+public class FixConverter {
 
   private static final int MAX_PRIO = 2906;
   private static final String PSEUDO_0 = "_0";
@@ -88,7 +88,7 @@ public class ExpressionConverter {
   private boolean toPostfix = true;
   private String aseqno = "";
 
-  public ExpressionConverter(PrintStream out) {
+  public FixConverter(PrintStream out) {
     this.out = out;
     // default priorities of operators
     prios.put("(", MAX_PRIO);
@@ -120,7 +120,7 @@ public class ExpressionConverter {
         false, StandardCharsets.UTF_8);
     int status = 0;
     try {
-      ExpressionConverter postfix = new ExpressionConverter(out);
+      FixConverter postfix = new FixConverter(out);
       List<String> files = postfix.parseOptions(args);
       status = postfix.run(files);
     } catch (IllegalArgumentException e) {
@@ -293,7 +293,7 @@ public class ExpressionConverter {
     row.add(aseqno);
     row.add(callcode);
     row.addAll(parms);
-    out.print(String.join("\t", row) + "\n");
+    System.out.print(String.join("\t", row) + "\n");
   }
 
   // ------------------------------------------------- infix -> postfix

@@ -1,5 +1,6 @@
 /*  PolyFraction: a fraction of two polynomials
  *  @(#) $Id: PolyFraction.java 970 2012-10-25 16:49:32Z  $
+ *  2026-12-30: ShuntingYard now in ../parse
  *  2024-12-27: Javadoc
  *  2023-11-08: toLambda()
  *  2021-01-25: -parse shows vectors and coefficients; -r => disempower
@@ -27,6 +28,7 @@ import  org.teherba.ramath.symbolic.Monomial;
 import  org.teherba.ramath.symbolic.Polynomial;
 import  org.teherba.ramath.Coefficient;
 import  org.teherba.ramath.linear.BigVector;
+import  org.teherba.ramath.parse.ShuntingYard;
 import  org.teherba.ramath.util.BigIntegerUtil;
 import  org.teherba.ramath.util.ExpressionReader;
 import  java.io.BufferedReader;
