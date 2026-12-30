@@ -61,7 +61,7 @@ CALL ShuntingYard "\w+" "p!"
 TEST SH22 ShuntingYard factorial
 CALL ShuntingYard "\w+" "(p+2)!*(p+1)"
 #--------------------------------
-TEST FIX01 infix -> postfix
+TEST FIX01 infix -> postfix, default configuration, unary "-"
 DATA
   A052876	egf	0	(exp(x)-1)^2/(-2+exp(x))^2
   A052877	egf	0	exp(x)-1+log(-1/(-2+exp(x)))
@@ -71,3 +71,15 @@ DATA
   A053489	egf	0	(1-x)^(-2*x)
 CALL FixConverter -ci 1 -co 2 -to $(DATA)
 
+TEST FIX02 read configuration
+DATA
+  < >
+  neg ~ - +
+  / *
+  ^
+  
+  neg abs dif diff eta exp int inv lambertW log rev sqrt
+  cos cot csc sec sin tan acos acot acsc asec asin atan
+  cosh coth csch sech sinh tanh acosh acoth acsch asech asinh atanh
+  agm pow
+CALL FixConverter -ci 1 -co 2 -to -p $(DATA) test/FIX01.data.tmp
